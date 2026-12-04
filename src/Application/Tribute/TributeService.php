@@ -29,6 +29,7 @@ final class TributeService
         private readonly PendingOrderInvalidationService $pendingOrderInvalidation,
         private readonly UserRepository $userRepository,
         private readonly bool $emailVerificationEnabled,
+        private readonly CompositionValidator $compositionValidator,
     ) {
     }
 
@@ -244,6 +245,64 @@ final class TributeService
             $content = $this->mergeContentCustomization($content, $incoming);
 
             $tribute->setContentJson($content);
+        }
+
+        if (array_key_exists('composition_json', $payload)) {
+            if ($payload['composition_json'] === null) {
+                $tribute->setCompositionJson(null);
+            } elseif (is_array($payload['composition_json'])) {
+                $sanitized = $this->compositionValidator->validateAndSanitize($payload['composition_json']);
+                $tribute->setCompositionJson($sanitized);
+                $tribute->setCompositionVersion((int) ($sanitized['schemaVersion'] ?? 1));
+            } else {
+                throw new TributeException('composition_json deve ser um objeto JSON.', 'VALIDATION_ERROR', 400);
+            }
+        }
+
+        if (array_key_exists('composition_version', $payload) && is_numeric($payload['composition_version'])) {
+            $tribute->setCompositionVersion((int) $payload['composition_version']);
+        }
+
+        $this->tributeRepository->save($tribute);
+
+        return $tribute;
+    }
+
+    /**
+     * Atualiza controles de privacidade/validade/ativação (permitido mesmo após published).
+     *
+     * @param array<string, mixed> $payload
+     */
+    public function updatePrivacy(Tribute $tribute, array $payload): Tribute
+    {
+        if (array_key_exists('access_password', $payload)) {
+            $rawPassword = $payload['access_password'];
+            if ($rawPassword === null || trim((string) $rawPassword) === '') {
+                $tribute->setAccessPasswordHash(null);
+            } else {
+                $password = trim((string) $rawPassword);
+                if (mb_strlen($password) < 4 || mb_strlen($password) > 64) {
+                    throw new TributeException('A senha da homenagem deve ter entre 4 e 64 caracteres.', 'VALIDATION_ERROR', 400);
+                }
+                $tribute->setAccessPasswordHash(password_hash($password, PASSWORD_DEFAULT));
+            }
+        }
+
+        if (array_key_exists('expires_at', $payload)) {
+            $rawDate = $payload['expires_at'];
+            if ($rawDate === null || trim((string) $rawDate) === '') {
+                $tribute->setExpiresAt(null);
+            } else {
+                try {
+                    $tribute->setExpiresAt(new \DateTimeImmutable((string) $rawDate));
+                } catch (\Throwable) {
+                    throw new TributeException('Data de validade inválida.', 'VALIDATION_ERROR', 400);
+                }
+            }
+        }
+
+        if (array_key_exists('is_disabled', $payload)) {
+            $tribute->setIsDisabled((bool) $payload['is_disabled']);
         }
 
         $this->tributeRepository->save($tribute);

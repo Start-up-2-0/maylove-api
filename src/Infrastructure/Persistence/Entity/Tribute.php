@@ -76,8 +76,24 @@ class Tribute
     #[ORM\Column(name: 'content_json', type: Types::JSON)]
     private array $contentJson = [];
 
+    #[ORM\Column(name: 'composition_version', type: Types::SMALLINT, options: ['unsigned' => true, 'default' => 1])]
+    private int $compositionVersion = 1;
+
+    /** @var array<string, mixed>|null */
+    #[ORM\Column(name: 'composition_json', type: Types::JSON, nullable: true)]
+    private ?array $compositionJson = null;
+
     #[ORM\Column(name: 'billing_mode_used', length: 30, enumType: BillingModeUsed::class, nullable: true)]
     private ?BillingModeUsed $billingModeUsed = null;
+
+    #[ORM\Column(name: 'access_password_hash', length: 255, nullable: true)]
+    private ?string $accessPasswordHash = null;
+
+    #[ORM\Column(name: 'expires_at', type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $expiresAt = null;
+
+    #[ORM\Column(name: 'is_disabled', type: Types::BOOLEAN, options: ['default' => false])]
+    private bool $isDisabled = false;
 
     #[ORM\Column(name: 'views_count', type: Types::INTEGER, options: ['unsigned' => true, 'default' => 0])]
     private int $viewsCount = 0;
@@ -366,6 +382,81 @@ class Tribute
     public function getUpdatedAt(): \DateTimeImmutable
     {
         return $this->updatedAt;
+    }
+
+    public function getCompositionVersion(): int
+    {
+        return $this->compositionVersion;
+    }
+
+    public function setCompositionVersion(int $version): void
+    {
+        $this->compositionVersion = max(1, $version);
+        $this->touch();
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function getCompositionJson(): ?array
+    {
+        return $this->compositionJson;
+    }
+
+    /**
+     * @param array<string, mixed>|null $compositionJson
+     */
+    public function setCompositionJson(?array $compositionJson): void
+    {
+        $this->compositionJson = $compositionJson;
+        $this->touch();
+    }
+
+    public function getAccessPasswordHash(): ?string
+    {
+        return $this->accessPasswordHash;
+    }
+
+    public function hasAccessPassword(): bool
+    {
+        return $this->accessPasswordHash !== null && $this->accessPasswordHash !== '';
+    }
+
+    public function setAccessPasswordHash(?string $hash): void
+    {
+        $this->accessPasswordHash = $hash;
+        $this->touch();
+    }
+
+    public function getExpiresAt(): ?\DateTimeImmutable
+    {
+        return $this->expiresAt;
+    }
+
+    public function setExpiresAt(?\DateTimeImmutable $expiresAt): void
+    {
+        $this->expiresAt = $expiresAt;
+        $this->touch();
+    }
+
+    public function isExpired(?\DateTimeImmutable $now = null): bool
+    {
+        if ($this->expiresAt === null) {
+            return false;
+        }
+
+        return ($now ?? new \DateTimeImmutable()) > $this->expiresAt;
+    }
+
+    public function isDisabled(): bool
+    {
+        return $this->isDisabled;
+    }
+
+    public function setIsDisabled(bool $disabled): void
+    {
+        $this->isDisabled = $disabled;
+        $this->touch();
     }
 
     #[ORM\PreUpdate]

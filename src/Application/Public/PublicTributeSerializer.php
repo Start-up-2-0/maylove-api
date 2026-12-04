@@ -43,6 +43,8 @@ final class PublicTributeSerializer
             'special_date' => $tribute->getSpecialDate()?->format('Y-m-d'),
             'color_primary' => $tribute->getColorPrimary(),
             'content_json' => $tribute->getContentJson(),
+            'composition_version' => $tribute->getCompositionVersion(),
+            'composition_json' => $tribute->getCompositionJson(),
             'og_image_url' => $this->resolveOgImageUrl($tribute, $media),
             'published_at' => $tribute->getPublishedAt()?->format(\DateTimeInterface::ATOM),
             'views_count' => $tribute->getViewsCount(),

@@ -25,11 +25,24 @@ final class PublicTributeController extends AbstractController
     }
 
     #[Route('/{slug}', name: 'show', methods: ['GET'])]
-    public function show(string $slug): JsonResponse
+    public function show(string $slug, Request $request): JsonResponse
     {
         $tribute = $this->queryService->getPublishedBySlug($slug);
+        $password = $request->headers->get('X-Tribute-Password');
+        $this->queryService->assertUnlocked($tribute, $password);
 
         return ApiResponse::success('OK', $this->serializer->serialize($tribute));
+    }
+
+    #[Route('/{slug}/unlock', name: 'unlock', methods: ['POST'])]
+    public function unlock(string $slug, Request $request): JsonResponse
+    {
+        /** @var array{password?: string} $payload */
+        $payload = json_decode($request->getContent(), true) ?? [];
+        $tribute = $this->queryService->getPublishedBySlug($slug);
+        $this->queryService->assertUnlocked($tribute, isset($payload['password']) ? (string) $payload['password'] : null);
+
+        return ApiResponse::success('Homenagem desbloqueada.', $this->serializer->serialize($tribute));
     }
 
     #[Route('/{slug}/view', name: 'view', methods: ['POST'])]

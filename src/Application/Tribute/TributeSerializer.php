@@ -70,6 +70,14 @@ final class TributeSerializer
         $media = $this->mediaRepository->findActiveByTribute($tribute);
         $data['music'] = $this->tributeMusicSerializer->serialize($tribute, $media);
         $data['content_json'] = $tribute->getContentJson();
+        $data['composition_version'] = $tribute->getCompositionVersion();
+        $data['composition_json'] = $tribute->getCompositionJson();
+        $data['privacy'] = [
+            'has_password' => $tribute->hasAccessPassword(),
+            'expires_at' => $tribute->getExpiresAt()?->format(\DateTimeInterface::ATOM),
+            'is_expired' => $tribute->isExpired(),
+            'is_disabled' => $tribute->isDisabled(),
+        ];
         $data['og_image_url'] = $tribute->getOgImageUrl();
         $data['billing_mode_used'] = $tribute->getBillingModeUsed()?->value;
         $data['media'] = array_map(

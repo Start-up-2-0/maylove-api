@@ -191,4 +191,20 @@ final class TributeController extends AbstractController
 
         return ApiResponse::success('Checkout iniciado.', $result);
     }
+
+    #[Route('/{id}/privacy', name: 'privacy', methods: ['PATCH'])]
+    public function updatePrivacy(string $id, Request $request, #[CurrentUser] ?MayLoveUser $user): JsonResponse
+    {
+        if ($user === null) {
+            return ApiResponse::error('Não autorizado.', 'UNAUTHORIZED', Response::HTTP_UNAUTHORIZED);
+        }
+
+        /** @var array<string, mixed> $payload */
+        $payload = json_decode($request->getContent(), true) ?? [];
+
+        $tribute = $this->tributeService->getOwned($id, $user->getUser());
+        $tribute = $this->tributeService->updatePrivacy($tribute, $payload);
+
+        return ApiResponse::success('Configurações de privacidade atualizadas.', $this->serializer->serializeDetail($tribute));
+    }
 }
