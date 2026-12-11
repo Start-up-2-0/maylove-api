@@ -46,7 +46,10 @@ O nome do banco (`railway` ou `maylove`) vem do plugin; as migrations criam as t
 |----------|----------------|
 | `APP_ENV` | exatamente `prod` (não use `production` nem deixe vazio) |
 | `APP_SECRET` | gere um valor aleatório longo |
-| `BILLING_ENABLED` | `false` em teste/staging; `true` quando Mercado Pago estiver ativo |
+| `BILLING_ENABLED` | `false` em teste/staging; `true` quando a AbacatePay estiver ativa |
+| `ABACATEPAY_API_KEY` | chave da API da AbacatePay; nunca exponha no frontend |
+| `ABACATEPAY_WEBHOOK_SECRET` | secret criado no webhook v2 da AbacatePay |
+| `ABACATEPAY_PIX_EXPIRES_IN` | validade do PIX transparente em segundos (padrão: `86400`) |
 | `STORAGE_API_URL` | URL interna do maylove-storages (`http://<servico>.railway.internal:<PORT>`) |
 | `STORAGE_SERVICE_TOKEN_SECRET` | igual ao `SERVICE_TOKEN_SECRET` do storages |
 | `AUTH_TOKEN_SALT` | ≥ 32 caracteres |
@@ -54,6 +57,23 @@ O nome do banco (`railway` ou `maylove`) vem do plugin; as migrations criam as t
 | `CORS_ALLOW_ORIGIN` | regex do domínio do app (ex.: `^https://maylove-app-staging\.up\.railway\.app$`) |
 
 ### 4. Só então fazer deploy
+
+Para ativar pagamentos, configure também `ABACATEPAY_API_KEY` e
+`ABACATEPAY_WEBHOOK_SECRET`. O checkout avulso usa PIX transparente. Para
+exibir os planos recorrentes, crie na AbacatePay um produto mensal e um anual
+com ciclo de cobrança e informe seus IDs em `ABACATEPAY_PRODUCT_MONTHLY_ID` e
+`ABACATEPAY_PRODUCT_YEARLY_ID`; os checkouts de assinatura são limitados a PIX.
+Cadastre o webhook v2 em `https://<dominio-da-api>/webhooks/abacatepay` para os
+eventos `transparent.completed`, `subscription.completed`,
+`subscription.renewed`, `subscription.payment_failed` e
+`subscription.cancelled`.
+
+O checkout avulso mantém cada tentativa de PIX em `payment_attempts` e publica
+as mudanças confirmadas em `payment_updates`. O frontend recebe essas mudanças
+por SSE em `GET /api/v1/orders/<order-id>/payment-stream`; a rota exige o
+mesmo header `x-maylove-token` usado pelo restante da API. Após uma queda de
+conexão, o app faz uma sincronização pontual em
+`POST /api/v1/orders/<order-id>/payment/sync` e reconecta o stream.
 
 Push em `staging`/`main` ou redeploy manual. Migrations pendentes rodam em dois momentos:
 

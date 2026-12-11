@@ -37,9 +37,9 @@ final class UserSubscriptionRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
     }
 
-    public function findByMpSubscriptionId(string $mpSubscriptionId): ?UserSubscription
+    public function findByProviderSubscriptionId(string $providerSubscriptionId): ?UserSubscription
     {
-        return $this->findOneBy(['mpSubscriptionId' => $mpSubscriptionId]);
+        return $this->findOneBy(['providerSubscriptionId' => $providerSubscriptionId]);
     }
 
     public function save(UserSubscription $subscription): void

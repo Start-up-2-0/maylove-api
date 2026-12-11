@@ -20,14 +20,16 @@ services:
         arguments:
             $storagePublicUrl: '%storage.public_url%'
 
-    App\Infrastructure\Payment\MercadoPagoClient:
+    App\Infrastructure\Payment\AbacatePayClient:
         arguments:
-            $accessToken: '%mercadopago.access_token%'
-            $apiBaseUrl: '%mercadopago.api_base%'
+            $apiKey: '%abacatepay.api_key%'
+            $apiBaseUrl: '%abacatepay.api_base%'
+            $pixExpiresIn: '%abacatepay.pix_expires_in%'
 
-    App\Infrastructure\Payment\MercadoPagoWebhookSignatureValidator:
+    App\Infrastructure\Payment\AbacatePayWebhookSignatureValidator:
         arguments:
-            $webhookSecret: '%mercadopago.webhook_secret%'
+            $webhookSecret: '%abacatepay.webhook_secret%'
+            $publicKey: '%abacatepay.webhook_public_key%'
 
     App\Application\Billing\SubscriptionCapabilityService:
         arguments:
@@ -36,17 +38,13 @@ services:
     App\Application\Billing\SubscriptionService:
         arguments:
             $frontendUrl: '%app.url%'
-            $notificationUrl: '%mercadopago.notification_url%'
+            $monthlyProductId: '%abacatepay.product_monthly_id%'
+            $yearlyProductId: '%abacatepay.product_yearly_id%'
             $billingEnabled: '%billing.enabled%'
 
-    App\Application\Billing\OrderCheckoutService:
+    App\UI\Http\Controller\Web\AbacatePayWebhookController:
         arguments:
-            $frontendUrl: '%app.url%'
-            $notificationUrl: '%mercadopago.notification_url%'
-
-    App\UI\Http\Controller\Web\MercadoPagoWebhookController:
-        arguments:
-            $webhookSignatureRequired: '%mercadopago.webhook_signature_required%'
+            $webhookSignatureRequired: '%abacatepay.webhook_signature_required%'
 
     App\Infrastructure\Security\HmacTokenCodec:
         arguments:

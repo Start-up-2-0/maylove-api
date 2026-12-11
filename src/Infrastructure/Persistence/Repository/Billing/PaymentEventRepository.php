@@ -23,6 +23,11 @@ final class PaymentEventRepository extends ServiceEntityRepository
         return $this->count(['externalEventId' => $externalEventId]) > 0;
     }
 
+    public function findByExternalEventId(string $externalEventId): ?PaymentEvent
+    {
+        return $this->findOneBy(['externalEventId' => $externalEventId]);
+    }
+
     public function save(PaymentEvent $event): void
     {
         $em = $this->getEntityManager();

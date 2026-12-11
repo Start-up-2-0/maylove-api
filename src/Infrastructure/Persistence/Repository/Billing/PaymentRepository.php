@@ -18,15 +18,17 @@ final class PaymentRepository extends ServiceEntityRepository
         parent::__construct($registry, Payment::class);
     }
 
-    public function findByMpPaymentId(string $mpPaymentId): ?Payment
+    public function findByProviderPaymentId(string $providerPaymentId): ?Payment
     {
-        return $this->findOneBy(['mpPaymentId' => $mpPaymentId]);
+        return $this->findOneBy(['providerPaymentId' => $providerPaymentId]);
     }
 
-    public function save(Payment $payment): void
+    public function save(Payment $payment, bool $flush = true): void
     {
         $em = $this->getEntityManager();
         $em->persist($payment);
-        $em->flush();
+        if ($flush) {
+            $em->flush();
+        }
     }
 }

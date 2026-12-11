@@ -192,6 +192,19 @@ final class TributeController extends AbstractController
         return ApiResponse::success('Checkout iniciado.', $result);
     }
 
+    #[Route('/{id}/checkout', name: 'checkout_state', methods: ['GET'])]
+    public function checkoutState(string $id, #[CurrentUser] ?MayLoveUser $user): JsonResponse
+    {
+        if ($user === null) {
+            return ApiResponse::error('Não autorizado.', 'UNAUTHORIZED', Response::HTTP_UNAUTHORIZED);
+        }
+
+        $tribute = $this->tributeService->getOwned($id, $user->getUser());
+        $result = $this->checkoutService->getCheckout($tribute, $user->getUser());
+
+        return ApiResponse::success('OK', $result);
+    }
+
     #[Route('/{id}/privacy', name: 'privacy', methods: ['PATCH'])]
     public function updatePrivacy(string $id, Request $request, #[CurrentUser] ?MayLoveUser $user): JsonResponse
     {

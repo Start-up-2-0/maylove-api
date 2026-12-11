@@ -39,11 +39,20 @@ class Order
     #[ORM\Column(name: 'amount_cents', type: 'integer')]
     private int $amountCents;
 
-    #[ORM\Column(name: 'mp_preference_id', length: 120, nullable: true)]
-    private ?string $mpPreferenceId = null;
+    #[ORM\Column(name: 'provider_checkout_id', length: 120, nullable: true)]
+    private ?string $providerCheckoutId = null;
 
     #[ORM\Column(name: 'checkout_url', length: 500, nullable: true)]
     private ?string $checkoutUrl = null;
+
+    #[ORM\Column(name: 'pix_qr_code', type: Types::TEXT, nullable: true)]
+    private ?string $pixQrCode = null;
+
+    #[ORM\Column(name: 'pix_qr_code_base64', type: Types::TEXT, nullable: true)]
+    private ?string $pixQrCodeBase64 = null;
+
+    #[ORM\Column(name: 'pix_expires_at', type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $pixExpiresAt = null;
 
     #[ORM\Column(name: 'external_reference', length: 120)]
     private string $externalReference;
@@ -104,9 +113,9 @@ class Order
         return $this->amountCents;
     }
 
-    public function getMpPreferenceId(): ?string
+    public function getProviderCheckoutId(): ?string
     {
-        return $this->mpPreferenceId;
+        return $this->providerCheckoutId;
     }
 
     public function getCheckoutUrl(): ?string
@@ -119,11 +128,41 @@ class Order
         return $this->externalReference;
     }
 
-    public function setCheckoutSession(string $preferenceId, string $checkoutUrl): void
+    public function setPixCheckoutSession(
+        string $providerCheckoutId,
+        ?string $checkoutUrl,
+        string $pixQrCode,
+        ?string $pixQrCodeBase64,
+        ?\DateTimeImmutable $pixExpiresAt,
+    ): void
     {
-        $this->mpPreferenceId = $preferenceId;
+        $this->providerCheckoutId = $providerCheckoutId;
         $this->checkoutUrl = $checkoutUrl;
+        $this->pixQrCode = $pixQrCode;
+        $this->pixQrCodeBase64 = $pixQrCodeBase64;
+        $this->pixExpiresAt = $pixExpiresAt;
         $this->touch();
+    }
+
+    public function hasActivePixCheckout(): bool
+    {
+        return $this->pixQrCode !== null
+            && ($this->pixExpiresAt === null || $this->pixExpiresAt > new \DateTimeImmutable());
+    }
+
+    public function getPixQrCode(): ?string
+    {
+        return $this->pixQrCode;
+    }
+
+    public function getPixQrCodeBase64(): ?string
+    {
+        return $this->pixQrCodeBase64;
+    }
+
+    public function getPixExpiresAt(): ?\DateTimeImmutable
+    {
+        return $this->pixExpiresAt;
     }
 
     public function markPaid(): void

@@ -7,7 +7,7 @@ namespace App\Application\Billing;
 use App\Domain\Billing\Exception\BillingException;
 use App\Domain\Billing\ProductBillingMode;
 use App\Domain\Billing\SubscriptionStatus;
-use App\Infrastructure\Payment\MercadoPagoClient;
+use App\Infrastructure\Payment\AbacatePayClient;
 use App\Infrastructure\Persistence\Entity\Billing\UserSubscription;
 use App\Infrastructure\Persistence\Entity\User;
 use App\Infrastructure\Persistence\Repository\Billing\ProductPriceRepository;
@@ -20,10 +20,11 @@ final class SubscriptionService
         private readonly ProductRepository $productRepository,
         private readonly ProductPriceRepository $productPriceRepository,
         private readonly UserSubscriptionRepository $subscriptionRepository,
-        private readonly MercadoPagoClient $mercadoPagoClient,
+        private readonly AbacatePayClient $abacatePayClient,
         private readonly SubscriptionCapabilityService $subscriptionCapability,
         private readonly string $frontendUrl,
-        private readonly string $notificationUrl,
+        private readonly string $monthlyProductId,
+        private readonly string $yearlyProductId,
         private readonly bool $billingEnabled,
     ) {
     }
@@ -81,7 +82,11 @@ final class SubscriptionService
                 throw new BillingException('Assinatura já ativa.', 'SUBSCRIPTION_ALREADY_ACTIVE', 409);
             }
 
-            if ($subscription->getStatus() === SubscriptionStatus::Pending && $subscription->getCheckoutUrl() !== null) {
+            if (
+                $subscription->getStatus() === SubscriptionStatus::Pending
+                && $subscription->getCheckoutUrl() !== null
+                && str_starts_with($subscription->getProviderCheckoutId() ?? '', 'bill_')
+            ) {
                 return $this->serializeCheckout($subscription);
             }
 
@@ -89,13 +94,21 @@ final class SubscriptionService
         }
 
         $externalReference = 'subscription:'.(string) $subscription->getId();
-        $preference = $this->mercadoPagoClient->createCheckoutPreference(
-            $this->buildSubscriptionPreference($user, $price, $externalReference),
+        $providerProductId = $this->providerProductId($mode, $price);
+        $checkout = $this->abacatePayClient->createSubscriptionCheckout(
+            $providerProductId,
+            $externalReference,
+            rtrim($this->frontendUrl, '/').'/dashboard/billing?status=pending',
+            rtrim($this->frontendUrl, '/').'/dashboard/billing?status=success',
+            [
+                'subscription_id' => (string) $subscription->getId(),
+                'billing_mode' => $mode->value,
+            ],
         );
 
         $subscription->setCheckoutSession(
-            (string) ($preference['id'] ?? ''),
-            $this->mercadoPagoClient->resolveCheckoutUrl($preference),
+            (string) $checkout['id'],
+            (string) $checkout['url'],
         );
         $this->subscriptionRepository->save($subscription);
 
@@ -148,45 +161,23 @@ final class SubscriptionService
         ];
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function buildSubscriptionPreference(User $user, \App\Infrastructure\Persistence\Entity\Billing\ProductPrice $price, string $externalReference): array
+    private function providerProductId(ProductBillingMode $mode, \App\Infrastructure\Persistence\Entity\Billing\ProductPrice $price): string
     {
-        $mode = $price->getBillingMode();
-        $autoRecurring = match ($mode) {
-            ProductBillingMode::SubscriptionMonthly => [
-                'frequency' => 1,
-                'frequency_type' => 'months',
-                'transaction_amount' => $price->getPriceAmount(),
-                'currency_id' => 'BRL',
-            ],
-            ProductBillingMode::SubscriptionYearly => [
-                'frequency' => 12,
-                'frequency_type' => 'months',
-                'transaction_amount' => $price->getPriceAmount(),
-                'currency_id' => 'BRL',
-            ],
-            default => throw new BillingException('Modo inválido para assinatura.', 'VALIDATION_ERROR', 400),
+        $configuredId = match ($mode) {
+            ProductBillingMode::SubscriptionMonthly => $this->monthlyProductId,
+            ProductBillingMode::SubscriptionYearly => $this->yearlyProductId,
+            default => '',
         };
 
-        return [
-            'items' => [[
-                'title' => 'MayLov Premium — Assinatura',
-                'quantity' => 1,
-                'unit_price' => $price->getPriceAmount(),
-                'currency_id' => 'BRL',
-            ]],
-            'payer' => ['email' => $user->getEmail()],
-            'external_reference' => $externalReference,
-            'notification_url' => $this->notificationUrl,
-            'auto_recurring' => $autoRecurring,
-            'back_urls' => [
-                'success' => rtrim($this->frontendUrl, '/').'/dashboard/billing?status=success',
-                'failure' => rtrim($this->frontendUrl, '/').'/dashboard/billing?status=failure',
-                'pending' => rtrim($this->frontendUrl, '/').'/dashboard/billing?status=pending',
-            ],
-            'auto_return' => 'approved',
-        ];
+        $providerProductId = $price->getProviderPlanId() ?: $configuredId;
+        if ($providerProductId === '') {
+            throw new BillingException(
+                sprintf('Produto %s da assinatura não configurado na AbacatePay.', $mode->value),
+                'PAYMENT_NOT_CONFIGURED',
+                503,
+            );
+        }
+
+        return $providerProductId;
     }
 }

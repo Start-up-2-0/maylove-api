@@ -61,4 +61,12 @@ final class TributeCheckoutService
 
         return $this->orderCheckoutService->checkout($tribute, $user);
     }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function getCheckout(Tribute $tribute, User $user): ?array
+    {
+        return $this->orderCheckoutService->getCheckoutForTribute($tribute, $user);
+    }
 }

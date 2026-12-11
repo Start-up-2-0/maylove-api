@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Messenger\Message;
 
-final readonly class ProcessMercadoPagoWebhookMessage
+final readonly class ProcessAbacatePayWebhookMessage
 {
     /**
      * @param array<string, mixed> $payload

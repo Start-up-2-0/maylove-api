@@ -27,16 +27,16 @@ class ProductPrice
     #[ORM\Column(name: 'price_cents', type: 'integer')]
     private int $priceCents;
 
-    #[ORM\Column(name: 'mp_plan_id', length: 120, nullable: true)]
-    private ?string $mpPlanId = null;
+    #[ORM\Column(name: 'provider_plan_id', length: 120, nullable: true)]
+    private ?string $providerPlanId = null;
 
-    public function __construct(Product $product, ProductBillingMode $billingMode, int $priceCents, ?string $mpPlanId = null)
+    public function __construct(Product $product, ProductBillingMode $billingMode, int $priceCents, ?string $providerPlanId = null)
     {
         $this->id = Uuid::v7();
         $this->product = $product;
         $this->billingMode = $billingMode;
         $this->priceCents = $priceCents;
-        $this->mpPlanId = $mpPlanId;
+        $this->providerPlanId = $providerPlanId;
     }
 
     public function getId(): Uuid
@@ -64,8 +64,8 @@ class ProductPrice
         return round($this->priceCents / 100, 2);
     }
 
-    public function getMpPlanId(): ?string
+    public function getProviderPlanId(): ?string
     {
-        return $this->mpPlanId;
+        return $this->providerPlanId;
     }
 }

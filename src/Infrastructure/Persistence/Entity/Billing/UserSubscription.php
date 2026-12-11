@@ -13,7 +13,7 @@ use Symfony\Component\Uid\Uuid;
 #[ORM\Entity]
 #[ORM\Table(name: 'user_subscriptions')]
 #[ORM\UniqueConstraint(name: 'uniq_user_subscriptions_user', columns: ['user_id'])]
-#[ORM\UniqueConstraint(name: 'uniq_user_subscriptions_mp', columns: ['mp_subscription_id'])]
+#[ORM\UniqueConstraint(name: 'uniq_user_subscriptions_provider', columns: ['provider_subscription_id'])]
 #[ORM\HasLifecycleCallbacks]
 class UserSubscription
 {
@@ -36,11 +36,11 @@ class UserSubscription
     #[ORM\Column(length: 30, enumType: SubscriptionStatus::class)]
     private SubscriptionStatus $status = SubscriptionStatus::Pending;
 
-    #[ORM\Column(name: 'mp_subscription_id', length: 120, nullable: true, unique: true)]
-    private ?string $mpSubscriptionId = null;
+    #[ORM\Column(name: 'provider_subscription_id', length: 120, nullable: true, unique: true)]
+    private ?string $providerSubscriptionId = null;
 
-    #[ORM\Column(name: 'mp_preference_id', length: 120, nullable: true)]
-    private ?string $mpPreferenceId = null;
+    #[ORM\Column(name: 'provider_checkout_id', length: 120, nullable: true)]
+    private ?string $providerCheckoutId = null;
 
     #[ORM\Column(name: 'checkout_url', length: 500, nullable: true)]
     private ?string $checkoutUrl = null;
@@ -101,25 +101,25 @@ class UserSubscription
         $this->touch();
     }
 
-    public function getMpSubscriptionId(): ?string
+    public function getProviderSubscriptionId(): ?string
     {
-        return $this->mpSubscriptionId;
+        return $this->providerSubscriptionId;
     }
 
-    public function setMpSubscriptionId(?string $mpSubscriptionId): void
+    public function setProviderSubscriptionId(?string $providerSubscriptionId): void
     {
-        $this->mpSubscriptionId = $mpSubscriptionId;
+        $this->providerSubscriptionId = $providerSubscriptionId;
         $this->touch();
     }
 
-    public function getMpPreferenceId(): ?string
+    public function getProviderCheckoutId(): ?string
     {
-        return $this->mpPreferenceId;
+        return $this->providerCheckoutId;
     }
 
-    public function setCheckoutSession(string $preferenceId, string $checkoutUrl): void
+    public function setCheckoutSession(string $providerCheckoutId, string $checkoutUrl): void
     {
-        $this->mpPreferenceId = $preferenceId;
+        $this->providerCheckoutId = $providerCheckoutId;
         $this->checkoutUrl = $checkoutUrl;
         $this->touch();
     }
@@ -149,18 +149,18 @@ class UserSubscription
         $this->product = $product;
         $this->productPrice = $productPrice;
         $this->status = SubscriptionStatus::Pending;
-        $this->mpPreferenceId = null;
+        $this->providerCheckoutId = null;
         $this->checkoutUrl = null;
         $this->touch();
     }
 
-    public function activate(\DateTimeImmutable $periodStart, \DateTimeImmutable $periodEnd, ?string $mpSubscriptionId = null): void
+    public function activate(\DateTimeImmutable $periodStart, \DateTimeImmutable $periodEnd, ?string $providerSubscriptionId = null): void
     {
         $this->status = SubscriptionStatus::Active;
         $this->currentPeriodStart = $periodStart;
         $this->currentPeriodEnd = $periodEnd;
-        if ($mpSubscriptionId !== null) {
-            $this->mpSubscriptionId = $mpSubscriptionId;
+        if ($providerSubscriptionId !== null) {
+            $this->providerSubscriptionId = $providerSubscriptionId;
         }
         $this->touch();
     }

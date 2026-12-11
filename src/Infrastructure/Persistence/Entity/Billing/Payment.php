@@ -11,7 +11,7 @@ use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'payments')]
-#[ORM\UniqueConstraint(name: 'uniq_payments_mp', columns: ['mp_payment_id'])]
+#[ORM\UniqueConstraint(name: 'uniq_payments_provider', columns: ['provider_payment_id'])]
 class Payment
 {
     #[ORM\Id]
@@ -26,8 +26,8 @@ class Payment
     #[ORM\JoinColumn(name: 'user_subscription_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?UserSubscription $userSubscription = null;
 
-    #[ORM\Column(name: 'mp_payment_id', length: 120, unique: true)]
-    private string $mpPaymentId;
+    #[ORM\Column(name: 'provider_payment_id', length: 120, unique: true)]
+    private string $providerPaymentId;
 
     #[ORM\Column(length: 30, enumType: PaymentStatus::class)]
     private PaymentStatus $status;
@@ -43,7 +43,7 @@ class Payment
     private \DateTimeImmutable $createdAt;
 
     public function __construct(
-        string $mpPaymentId,
+        string $providerPaymentId,
         PaymentStatus $status,
         int $amountCents,
         ?Order $order = null,
@@ -51,7 +51,7 @@ class Payment
         ?array $rawResponse = null,
     ) {
         $this->id = Uuid::v7();
-        $this->mpPaymentId = $mpPaymentId;
+        $this->providerPaymentId = $providerPaymentId;
         $this->status = $status;
         $this->amountCents = $amountCents;
         $this->order = $order;
@@ -75,9 +75,9 @@ class Payment
         return $this->userSubscription;
     }
 
-    public function getMpPaymentId(): string
+    public function getProviderPaymentId(): string
     {
-        return $this->mpPaymentId;
+        return $this->providerPaymentId;
     }
 
     public function getStatus(): PaymentStatus
