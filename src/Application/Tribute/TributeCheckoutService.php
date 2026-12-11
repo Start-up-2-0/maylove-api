@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Application\Tribute;
 
 use App\Application\Billing\OrderCheckoutService;
-use App\Application\Billing\SubscriptionCapabilityService;
 use App\Domain\Tribute\Exception\TributeException;
 use App\Domain\Tribute\TributeStatus;
 use App\Infrastructure\Persistence\Entity\Tribute;
@@ -16,7 +15,6 @@ final class TributeCheckoutService
 {
     public function __construct(
         private readonly TributeValidationService $validationService,
-        private readonly SubscriptionCapabilityService $subscriptionCapability,
         private readonly OrderCheckoutService $orderCheckoutService,
         private readonly TributeRepository $tributeRepository,
         private readonly bool $billingEnabled,
@@ -43,18 +41,12 @@ final class TributeCheckoutService
             throw new TributeException('Homenagem não pode iniciar checkout.', 'TRIBUTE_NOT_EDITABLE', 403);
         }
 
-        if ($this->subscriptionCapability->hasActiveSubscription((string) $user->getId())) {
-            throw new TributeException(
-                'Assinantes devem usar publicação direta.',
-                'SUBSCRIPTION_ACTIVE',
-                409,
-            );
-        }
-
         $validation = $this->validationService->validate($tribute);
         if (!$validation['valid']) {
             throw new TributeException('Homenagem incompleta para checkout.', 'VALIDATION_FAILED', 422);
         }
+
+        $this->orderCheckoutService->quote($tribute);
 
         $tribute->markAwaitingPayment();
         $this->tributeRepository->save($tribute);
@@ -68,5 +60,11 @@ final class TributeCheckoutService
     public function getCheckout(Tribute $tribute, User $user): ?array
     {
         return $this->orderCheckoutService->getCheckoutForTribute($tribute, $user);
+    }
+
+    /** @return array<string, int|string|null> */
+    public function quote(Tribute $tribute): array
+    {
+        return $this->orderCheckoutService->quote($tribute);
     }
 }

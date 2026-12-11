@@ -10,7 +10,6 @@ use App\Infrastructure\Security\MayLoveUser;
 use App\UI\Http\ApiResponse;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
@@ -41,21 +40,13 @@ final class BillingController extends AbstractController
     }
 
     #[Route('/subscription/checkout', name: 'subscription_checkout', methods: ['POST'])]
-    public function subscriptionCheckout(Request $request, #[CurrentUser] ?MayLoveUser $user): JsonResponse
+    public function subscriptionCheckout(#[CurrentUser] ?MayLoveUser $user): JsonResponse
     {
         if ($user === null) {
             return ApiResponse::error('Não autorizado.', 'UNAUTHORIZED', Response::HTTP_UNAUTHORIZED);
         }
 
-        /** @var array{billing_mode?: string} $payload */
-        $payload = json_decode($request->getContent(), true) ?? [];
-
-        $result = $this->subscriptionService->startCheckout(
-            $user->getUser(),
-            (string) ($payload['billing_mode'] ?? ''),
-        );
-
-        return ApiResponse::success('Checkout iniciado.', $result);
+        return ApiResponse::error('Novas assinaturas não estão disponíveis. A publicação é avulsa.', 'SUBSCRIPTIONS_DISABLED', 410);
     }
 
     #[Route('/subscription/cancel', name: 'subscription_cancel', methods: ['POST'])]

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Billing;
 
 use App\Domain\Billing\Exception\BillingException;
+use App\Application\Tribute\TributeThemeCatalog;
 use App\Domain\Billing\OrderStatus;
 use App\Domain\Billing\PaymentAttemptStatus;
 use App\Domain\Billing\ProductBillingMode;
@@ -35,7 +36,20 @@ final class OrderCheckoutService
         private readonly AbacatePayClient $abacatePayClient,
         private readonly OrderPaymentConfirmationService $paymentConfirmationService,
         private readonly EntityManagerInterface $entityManager,
+        private readonly TributeThemeCatalog $themeCatalog,
     ) {
+    }
+
+    /** @return array{publication_price_cents: int, theme_price_cents: int, total_price_cents: int, theme_id: ?string} */
+    public function quote(Tribute $tribute): array
+    {
+        $product = $this->productRepository->findActivePremium();
+        $price = $product ? $this->productPriceRepository->findByProductAndMode($product, ProductBillingMode::PerTribute) : null;
+        if ($price === null) throw new BillingException('Preço avulso não encontrado.', 'PRODUCT_NOT_FOUND', 404);
+        $theme = $this->themeCatalog->forComposition($tribute->getCompositionJson());
+        $themeAmount = $this->themeCatalog->requireAvailable($tribute);
+        return ['publication_price_cents' => $price->getPriceCents(), 'theme_price_cents' => $themeAmount,
+            'total_price_cents' => $price->getPriceCents() + $themeAmount, 'theme_id' => $theme['id'] ?? null];
     }
 
     /**
@@ -56,8 +70,18 @@ final class OrderCheckoutService
             throw new BillingException('Preço avulso não encontrado.', 'PRODUCT_NOT_FOUND', 404);
         }
 
+        $theme = $this->themeCatalog->forComposition($tribute->getCompositionJson());
+        $themeAmount = $this->themeCatalog->requireAvailable($tribute);
+        $publicationAmount = $price->getPriceCents();
+        $totalAmount = $publicationAmount + $themeAmount;
+
+        $existingOrder = $this->orderRepository->findByTribute($tribute);
+        if ($existingOrder !== null && $existingOrder->getStatus() === OrderStatus::Pending) {
+            $this->paymentConfirmationService->synchronize($existingOrder);
+        }
+
         /** @var array{attempt: PaymentAttempt, should_create: bool} $claim */
-        $claim = $this->entityManager->wrapInTransaction(function () use ($tribute, $user, $price): array {
+        $claim = $this->entityManager->wrapInTransaction(function () use ($tribute, $user, $price, $theme, $themeAmount, $publicationAmount, $totalAmount): array {
             $lockedTribute = $this->entityManager->find(
                 Tribute::class,
                 $tribute->getId(),
@@ -74,9 +98,20 @@ final class OrderCheckoutService
                     $user,
                     $lockedTribute,
                     $price,
-                    $price->getPriceCents(),
+                    $totalAmount,
                     '',
+                    $theme['id'] ?? null,
+                    $publicationAmount,
+                    $themeAmount,
                 );
+                $this->orderRepository->save($order, false);
+            } elseif ($order->getAmountCents() !== $totalAmount || $order->getThemeId() !== ($theme['id'] ?? null) || $order->getStatus() !== OrderStatus::Pending) {
+                $previous = $this->attemptRepository->findLatestByOrder($order);
+                if ($previous !== null && in_array($previous->getStatus(), [PaymentAttemptStatus::Pending, PaymentAttemptStatus::Creating], true)) {
+                    $previous->markExpired();
+                    $this->attemptRepository->save($previous, false);
+                }
+                $order->resetPricing($publicationAmount, $themeAmount, $theme['id'] ?? null);
                 $this->orderRepository->save($order, false);
             }
 
@@ -127,7 +162,7 @@ final class OrderCheckoutService
             $attemptKey = Uuid::v7()->toRfc4122();
             $attempt = new PaymentAttempt(
                 $order,
-                $price->getPriceCents(),
+                $order->getAmountCents(),
                 'pix:'.$order->getId()->toRfc4122().':'.$attemptKey,
                 'order:'.$order->getId()->toRfc4122().':attempt:'.$attemptKey,
             );
@@ -352,6 +387,9 @@ final class OrderCheckoutService
             'status' => $status,
             'order_status' => $order->getStatus()->value,
             'price_cents' => $order->getAmountCents(),
+            'publication_price_cents' => $order->getPublicationAmountCents(),
+            'theme_price_cents' => $order->getThemeAmountCents(),
+            'theme_id' => $order->getThemeId(),
             'checkout_url' => $attempt?->getCheckoutUrl() ?? $order->getCheckoutUrl(),
             'payment_method' => 'pix',
             'attempt_id' => $attempt?->getId()->toRfc4122(),

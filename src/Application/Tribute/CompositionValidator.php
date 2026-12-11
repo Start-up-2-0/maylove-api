@@ -13,6 +13,7 @@ use App\Domain\Tribute\Exception\TributeException;
  */
 final class CompositionValidator
 {
+    public function __construct(private readonly TributeThemeCatalog $themeCatalog) {}
     public const ALLOWED_ELEMENT_TYPES = [
         'envelope',
         'letter',
@@ -113,6 +114,12 @@ final class CompositionValidator
             ? $this->sanitizeScalarMap($composition['formValues'])
             : [];
 
+        if (isset($composition['catalogThemeId'])
+            && $composition['catalogThemeId'] !== ($formValues['experience_model'] ?? null)) {
+            throw new TributeException('A identidade do tema está inconsistente.', 'INVALID_THEME', 422);
+        }
+        $catalogTheme = $this->themeCatalog->forComposition($composition);
+
         $result = [
             'schemaVersion' => $schemaVersion,
             'typeSlug' => isset($composition['typeSlug']) && is_string($composition['typeSlug'])
@@ -127,6 +134,10 @@ final class CompositionValidator
             'formValues' => $formValues,
             'elements' => $sanitizedElements,
         ];
+
+        if ($catalogTheme !== null) {
+            $result['catalogThemeId'] = $catalogTheme['id'];
+        }
 
         if (isset($composition['themeOverrides']) && is_array($composition['themeOverrides'])) {
             $result['themeOverrides'] = $this->sanitizeScalarMap($composition['themeOverrides']);

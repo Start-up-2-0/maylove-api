@@ -114,6 +114,21 @@ final class AbacatePayClient
         return $this->extractData($response);
     }
 
+    /** @return array<string, mixed> */
+    public function getTransparent(string $paymentId): array
+    {
+        $response = $this->request('GET', '/transparents/list', [
+            'query' => ['id' => $paymentId, 'limit' => 1],
+        ]);
+        $items = $this->extractData($response);
+        foreach ($items as $item) {
+            if (is_array($item) && ($item['id'] ?? null) === $paymentId) {
+                return $item;
+            }
+        }
+        throw new BillingException('Cobrança não encontrada na AbacatePay.', 'PAYMENT_GATEWAY_ERROR', 502);
+    }
+
     /**
      * @param array<string, mixed> $options
      *

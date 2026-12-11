@@ -39,6 +39,15 @@ class Order
     #[ORM\Column(name: 'amount_cents', type: 'integer')]
     private int $amountCents;
 
+    #[ORM\Column(name: 'theme_id', length: 80, nullable: true)]
+    private ?string $themeId = null;
+
+    #[ORM\Column(name: 'publication_amount_cents', type: 'integer', nullable: true)]
+    private ?int $publicationAmountCents = null;
+
+    #[ORM\Column(name: 'theme_amount_cents', type: 'integer', nullable: true)]
+    private ?int $themeAmountCents = null;
+
     #[ORM\Column(name: 'provider_checkout_id', length: 120, nullable: true)]
     private ?string $providerCheckoutId = null;
 
@@ -72,12 +81,18 @@ class Order
         ProductPrice $productPrice,
         int $amountCents,
         string $externalReference,
+        ?string $themeId = null,
+        ?int $publicationAmountCents = null,
+        int $themeAmountCents = 0,
     ) {
         $this->id = Uuid::v7();
         $this->user = $user;
         $this->tribute = $tribute;
         $this->productPrice = $productPrice;
         $this->amountCents = $amountCents;
+        $this->themeId = $themeId;
+        $this->publicationAmountCents = $publicationAmountCents;
+        $this->themeAmountCents = $themeAmountCents;
         $this->externalReference = $externalReference !== '' ? $externalReference : 'order:'.(string) $this->id;
         $this->createdAt = new \DateTimeImmutable();
         $this->updatedAt = new \DateTimeImmutable();
@@ -111,6 +126,21 @@ class Order
     public function getAmountCents(): int
     {
         return $this->amountCents;
+    }
+
+    public function getThemeId(): ?string { return $this->themeId; }
+    public function getPublicationAmountCents(): int { return $this->publicationAmountCents ?? $this->amountCents; }
+    public function getThemeAmountCents(): int { return $this->themeAmountCents ?? 0; }
+
+    public function resetPricing(int $publicationCents, int $themeCents, ?string $themeId): void
+    {
+        if ($this->status === OrderStatus::Paid) throw new \LogicException('Pedido pago não pode ser alterado.');
+        $this->publicationAmountCents = $publicationCents;
+        $this->themeAmountCents = $themeCents;
+        $this->themeId = $themeId;
+        $this->amountCents = $publicationCents + $themeCents;
+        $this->status = OrderStatus::Pending;
+        $this->touch();
     }
 
     public function getProviderCheckoutId(): ?string

@@ -4,22 +4,16 @@ declare(strict_types=1);
 
 namespace App\Application\Tribute;
 
-use App\Application\Billing\SubscriptionCapabilityService;
-use App\Domain\Tribute\BillingModeUsed;
 use App\Domain\Tribute\Exception\TributeException;
 use App\Domain\Tribute\TributeStatus;
 use App\Infrastructure\Persistence\Entity\Tribute;
 use App\Infrastructure\Persistence\Entity\User;
-use App\Infrastructure\Persistence\Repository\TributeRepository;
 
 final class TributePublishService
 {
     public function __construct(
         private readonly TributeValidationService $validationService,
-        private readonly SubscriptionCapabilityService $subscriptionCapability,
-        private readonly TributeRepository $tributeRepository,
-        private readonly TributePublishedDispatcher $publishedDispatcher,
-        private readonly bool $billingEnabled,
+        private readonly TributeThemeCatalog $themeCatalog,
     ) {
     }
 
@@ -38,23 +32,14 @@ final class TributePublishService
             throw new TributeException('Homenagem incompleta para publicação.', 'VALIDATION_FAILED', 422);
         }
 
-        $userId = (string) $user->getId();
-        if ($this->billingEnabled && !$this->subscriptionCapability->canPublishFree($userId)) {
-            throw new TributeException(
-                'Assinatura ativa necessária. Use o checkout para pagamento avulso.',
-                'SUBSCRIPTION_REQUIRED',
-                402,
-            );
+        $theme = $this->themeCatalog->forComposition($tribute->getCompositionJson());
+        if ($theme !== null && $theme['tier'] === 'premium') {
+            throw new TributeException('Tema premium exige pagamento avulso.', 'PAYMENT_REQUIRED', 402);
         }
-
-        $billingMode = $this->billingEnabled
-            ? ($this->subscriptionCapability->getBillingMode($userId) ?? BillingModeUsed::SubscriptionMonthly)
-            : BillingModeUsed::PerTribute;
-
-        $tribute->markPublished($billingMode);
-        $this->tributeRepository->save($tribute);
-        $this->publishedDispatcher->dispatch($tribute, $user);
-
-        return $tribute;
+        throw new TributeException(
+            'Esta homenagem precisa de pagamento avulso antes da publicação.',
+            'PAYMENT_REQUIRED',
+            402,
+        );
     }
 }

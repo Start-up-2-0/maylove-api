@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Billing;
 
 use App\Domain\Billing\PaymentAttemptStatus;
+use App\Domain\Billing\OrderStatus;
 use App\Domain\Billing\PaymentStatus;
 use App\Domain\Tribute\BillingModeUsed;
 use App\Infrastructure\Payment\AbacatePayClient;
@@ -59,6 +60,7 @@ final class OrderPaymentConfirmationService
             return null;
         }
         $attempt = $attemptByProvider ?? $attemptByReference;
+        if ($attempt !== null && $attempt->getProviderPaymentId() !== null && $attempt->getProviderPaymentId() !== $providerPaymentId) return null;
         $order = $attempt?->getOrder();
 
         if ($order === null && $externalReference !== null) {
@@ -69,9 +71,18 @@ final class OrderPaymentConfirmationService
             return null;
         }
 
-        $amountCents = $this->intValue($transparent['paidAmount'] ?? null)
-            ?? $this->intValue($transparent['amount'] ?? null);
-        if ($amountCents !== null && $amountCents !== $order->getAmountCents()) {
+        if ($order->getStatus() !== OrderStatus::Pending && $order->getStatus() !== OrderStatus::Paid) return null;
+        if ($attempt !== null && !in_array($attempt->getStatus(), [PaymentAttemptStatus::Pending, PaymentAttemptStatus::Creating, PaymentAttemptStatus::Expired, PaymentAttemptStatus::Paid], true)) return null;
+        if ($attempt !== null && $this->attemptRepository->findLatestByOrder($order)?->getId()->toRfc4122() !== $attempt->getId()->toRfc4122()) return null;
+        $selectedTheme = $order->getTribute()->getCompositionJson()['catalogThemeId']
+            ?? $order->getTribute()->getCompositionJson()['formValues']['experience_model'] ?? null;
+        if ($selectedTheme !== $order->getThemeId()) return null;
+
+        $verified = $this->abacatePayClient->getTransparent($providerPaymentId);
+        if (strtoupper($this->stringValue($verified['status'] ?? null) ?? '') !== 'PAID') return null;
+        $amountCents = $this->intValue($verified['paidAmount'] ?? null)
+            ?? $this->intValue($verified['amount'] ?? null);
+        if ($amountCents === null || $amountCents !== $order->getAmountCents()) {
             return null;
         }
 
@@ -90,6 +101,12 @@ final class OrderPaymentConfirmationService
                 throw new \RuntimeException('Pedido não encontrado durante a confirmação do pagamento.');
             }
 
+            $lockedTheme = $locked->getTribute()->getCompositionJson()['catalogThemeId']
+                ?? $locked->getTribute()->getCompositionJson()['formValues']['experience_model'] ?? null;
+            if ($lockedTheme !== $locked->getThemeId() || !in_array($locked->getStatus(), [OrderStatus::Pending, OrderStatus::Paid], true)) {
+                throw new \RuntimeException('O tema ou o estado do pedido mudou antes da confirmação.');
+            }
+
             $attemptByProvider = $this->attemptRepository->findByProviderPaymentId($providerPaymentId);
             $attemptByReference = $externalReference !== null
                 ? $this->attemptRepository->findByExternalReference($externalReference)
@@ -101,6 +118,15 @@ final class OrderPaymentConfirmationService
             $attempt = $attemptByProvider ?? $attemptByReference;
             if ($attempt !== null && $attempt->getOrder()->getId()->toRfc4122() !== $locked->getId()->toRfc4122()) {
                 throw new \RuntimeException('A cobrança não pertence ao pedido informado.');
+            }
+            if ($attempt !== null && $attempt->getProviderPaymentId() !== null && $attempt->getProviderPaymentId() !== $providerPaymentId) {
+                throw new \RuntimeException('A cobrança não corresponde à tentativa do pedido.');
+            }
+            if ($attempt !== null && !in_array($attempt->getStatus(), [PaymentAttemptStatus::Pending, PaymentAttemptStatus::Creating, PaymentAttemptStatus::Expired, PaymentAttemptStatus::Paid], true)) {
+                throw new \RuntimeException('A tentativa de pagamento não está mais ativa.');
+            }
+            if ($attempt !== null && $this->attemptRepository->findLatestByOrder($locked)?->getId()->toRfc4122() !== $attempt->getId()->toRfc4122()) {
+                throw new \RuntimeException('A tentativa de pagamento não é a mais recente.');
             }
 
             if ($attempt === null && $locked->getProviderCheckoutId() === $providerPaymentId) {
@@ -125,7 +151,7 @@ final class OrderPaymentConfirmationService
                 $payment = new Payment(
                     $providerPaymentId,
                     PaymentStatus::Approved,
-                    $amountCents ?? $locked->getAmountCents(),
+                    $amountCents,
                     $locked,
                     null,
                     $rawPayload,
@@ -191,12 +217,6 @@ final class OrderPaymentConfirmationService
     {
         $attempt = $this->attemptRepository->findLatestByOrder($order);
         if ($attempt === null || $attempt->getStatus() === PaymentAttemptStatus::Paid) {
-            return;
-        }
-
-        $now = new \DateTimeImmutable();
-        if ($attempt->getExpiresAt() !== null && $attempt->getExpiresAt() <= $now) {
-            $this->markExpired($order, $attempt);
             return;
         }
 
