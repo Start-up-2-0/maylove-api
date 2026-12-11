@@ -52,4 +52,9 @@ enum BookPresentation: string
     {
         return self::ClassicPhotobook;
     }
+
+    public function isPremium(): bool
+    {
+        return $this === self::LuxuryAlbum;
+    }
 }

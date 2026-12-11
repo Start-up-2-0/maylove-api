@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Billing;
 
 use App\Domain\Billing\PaymentStatus;
+use App\Application\Map\CoupleMapCheckoutService;
 use App\Domain\Billing\ProductBillingMode;
 use App\Domain\Shared\UuidValue;
 use App\Infrastructure\Persistence\Entity\Billing\Payment;
@@ -20,6 +21,7 @@ final class AbacatePayWebhookProcessor
         private readonly UserSubscriptionRepository $subscriptionRepository,
         private readonly PaymentRepository $paymentRepository,
         private readonly OrderPaymentConfirmationService $orderPaymentConfirmationService,
+        private readonly CoupleMapCheckoutService $coupleMapCheckoutService,
         private readonly SubscriptionCapabilityService $subscriptionCapability,
     ) {
     }
@@ -61,7 +63,9 @@ final class AbacatePayWebhookProcessor
     {
         $data = $this->arrayValue($payload['data'] ?? null);
         $transparent = $this->arrayValue($data['transparent'] ?? null);
-        $this->orderPaymentConfirmationService->confirmTransparent($transparent, $payload);
+        if (!$this->coupleMapCheckoutService->confirmTransparent($transparent)) {
+            $this->orderPaymentConfirmationService->confirmTransparent($transparent, $payload);
+        }
     }
 
     /**

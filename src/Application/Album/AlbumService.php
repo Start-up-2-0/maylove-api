@@ -106,6 +106,13 @@ final class AlbumService
             if ($presentation === null) {
                 throw new AlbumException('Apresentação do livro inválida.', 'INVALID_PRESENTATION', 422);
             }
+            if ($presentation->isPremium()) {
+                throw new AlbumException(
+                    'A apresentação premium ficará disponível quando seu preço for configurado.',
+                    'PRESENTATION_UNAVAILABLE',
+                    422,
+                );
+            }
             $album->setPresentation($presentation);
         }
         if (array_key_exists('photos_per_page', $payload)) {

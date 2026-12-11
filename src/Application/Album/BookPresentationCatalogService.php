@@ -9,7 +9,7 @@ use App\Domain\Album\BookPresentation;
 final class BookPresentationCatalogService
 {
     /**
-     * @return list<array<string, string>>
+     * @return list<array<string, mixed>>
      */
     public function list(): array
     {
@@ -30,6 +30,9 @@ final class BookPresentationCatalogService
                 'id' => $presentation->value,
                 'name' => $presentation->label(),
                 'description' => $this->descriptionFor($presentation),
+                'tier' => $presentation->isPremium() ? 'premium' : 'standard',
+                'available' => !$presentation->isPremium(),
+                'price_cents' => $presentation->isPremium() ? null : 0,
             ],
             $canonical,
         );

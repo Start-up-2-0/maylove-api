@@ -45,6 +45,14 @@ final class AlbumValidationService
             );
         }
 
+        if ($album->getPresentation()->isPremium()) {
+            $errors[] = $this->issue(
+                'presentation',
+                'PRESENTATION_UNAVAILABLE',
+                'A apresentação premium ficará disponível quando seu preço for configurado.',
+            );
+        }
+
         if ($album->getPresentation() === BookPresentation::Timeline) {
             $errors = [...$errors, ...$this->validateTimelinePhotos($album)];
         }
