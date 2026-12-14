@@ -49,7 +49,7 @@ final class OrderController extends AbstractController
     }
 
     #[Route('/{id}/payment-stream', name: 'payment_stream', methods: ['GET'])]
-    public function stream(string $id, Request $request, #[CurrentUser] ?MayLoveUser $user): Response
+    public function paymentStream(string $id, Request $request, #[CurrentUser] ?MayLoveUser $user): Response
     {
         if ($user === null) {
             return ApiResponse::error('Não autorizado.', 'UNAUTHORIZED', Response::HTTP_UNAUTHORIZED);
