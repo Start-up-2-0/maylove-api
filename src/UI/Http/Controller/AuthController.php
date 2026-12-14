@@ -7,9 +7,7 @@ namespace App\UI\Http\Controller;
 use App\Application\Auth\AuthService;
 use App\Application\Auth\AuthSessionContext;
 use App\Application\Billing\SubscriptionCapabilityService;
-use App\Application\User\EmailVerificationService;
 use App\Application\User\RegisterUserService;
-use App\Application\User\EmailVerificationException;
 use App\Domain\Auth\Exception\AuthException;
 use App\Infrastructure\Persistence\Entity\User;
 use App\Infrastructure\Security\MayLoveUser;
@@ -31,7 +29,6 @@ final class AuthController extends AbstractController
     public function __construct(
         private readonly AuthService $authService,
         private readonly RegisterUserService $registerUserService,
-        private readonly EmailVerificationService $emailVerificationService,
         private readonly SubscriptionCapabilityService $subscriptionCapability,
         private readonly ValidatorInterface $validator,
         private readonly bool $cookieSecure,
@@ -73,51 +70,12 @@ final class AuthController extends AbstractController
             return ApiResponse::error('Não foi possível criar a conta.', 'REGISTER_FAILED', Response::HTTP_INTERNAL_SERVER_ERROR);
         }
 
-        $message = $user->isEmailVerified()
-            ? 'Cadastro realizado com sucesso. Você já pode entrar.'
-            : 'Cadastro realizado com sucesso. Verifique seu e-mail para confirmar a conta.';
-
-        return ApiResponse::success($message, [
+        return ApiResponse::success('Cadastro realizado com sucesso. Você já pode entrar.', [
             'id' => (string) $user->getId(),
             'email' => $user->getEmail(),
             'email_verified' => $user->isEmailVerified(),
             'status' => $user->getStatus()->value,
         ], Response::HTTP_CREATED);
-    }
-
-    #[Route('/verify-email', name: 'verify_email', methods: ['GET'])]
-    public function verifyEmail(Request $request): JsonResponse
-    {
-        $token = (string) $request->query->get('token', '');
-
-        try {
-            $user = $this->emailVerificationService->verifyByToken($token);
-        } catch (EmailVerificationException $exception) {
-            return ApiResponse::error($exception->getMessage(), $exception->getErrorCode(), $exception->getStatusCode());
-        }
-
-        return ApiResponse::success('E-mail confirmado com sucesso. Você já pode usar o MayLov.', [
-            'id' => (string) $user->getId(),
-            'email' => $user->getEmail(),
-            'email_verified' => $user->isEmailVerified(),
-            'status' => $user->getStatus()->value,
-        ]);
-    }
-
-    #[Route('/resend-verification', name: 'resend_verification', methods: ['POST'])]
-    public function resendVerification(#[CurrentUser] ?MayLoveUser $user): JsonResponse
-    {
-        if ($user === null) {
-            return ApiResponse::error('Não autorizado.', 'UNAUTHORIZED', Response::HTTP_UNAUTHORIZED);
-        }
-
-        try {
-            $this->emailVerificationService->resendForUser($user->getUser());
-        } catch (EmailVerificationException $exception) {
-            return ApiResponse::error($exception->getMessage(), $exception->getErrorCode(), $exception->getStatusCode());
-        }
-
-        return ApiResponse::success('Se o e-mail estiver pendente de confirmação, enviaremos um novo link.');
     }
 
     #[Route('/login', name: 'login', methods: ['POST'])]
@@ -142,7 +100,6 @@ final class AuthController extends AbstractController
             'expiresAt' => $result->tokens->accessTokenExpiresAt->format(\DateTimeInterface::ATOM),
             'refreshExpiresAt' => $result->tokens->refreshTokenExpiresAt->format(\DateTimeInterface::ATOM),
             'user' => $this->serializeUser($result->user),
-            'requiresEmailConfirmation' => $result->requiresEmailConfirmation,
         ]);
 
         AuthRefreshCookie::set(

@@ -21,7 +21,6 @@ final class AlbumService
         private readonly AlbumMediaRepository $mediaRepository,
         private readonly AlbumSlugGenerator $slugGenerator,
         private readonly UserRepository $userRepository,
-        private readonly bool $emailVerificationEnabled,
     ) {
     }
 
@@ -30,14 +29,6 @@ final class AlbumService
         $managedUser = $this->userRepository->find($user->getId());
         if ($managedUser === null) {
             throw new AlbumException('Usuário não encontrado.', 'USER_NOT_FOUND', 404);
-        }
-
-        if ($this->emailVerificationEnabled && !$managedUser->isEmailVerified()) {
-            throw new AlbumException(
-                'Confirme seu e-mail antes de criar um álbum.',
-                'EMAIL_NOT_VERIFIED',
-                403,
-            );
         }
 
         $album = new Album($managedUser, $this->slugGenerator->generateUnique());

@@ -22,7 +22,6 @@ final class AuthService
         private readonly LoginRateLimitService $loginRateLimitService,
         private readonly int $maxLoginAttempts,
         private readonly int $lockoutMinutes,
-        private readonly bool $emailVerificationEnabled,
     ) {
     }
 
@@ -71,7 +70,6 @@ final class AuthService
         return new AuthLoginResult(
             $tokens,
             $user,
-            $this->emailVerificationEnabled && !$user->isEmailVerified(),
         );
     }
 

@@ -28,7 +28,6 @@ final class TributeService
         private readonly TributeSlugGenerator $slugGenerator,
         private readonly PendingOrderInvalidationService $pendingOrderInvalidation,
         private readonly UserRepository $userRepository,
-        private readonly bool $emailVerificationEnabled,
         private readonly CompositionValidator $compositionValidator,
     ) {
     }
@@ -41,14 +40,6 @@ final class TributeService
         }
 
         $user = $managedUser;
-
-        if ($this->emailVerificationEnabled && !$user->isEmailVerified()) {
-            throw new TributeException(
-                'Confirme seu e-mail antes de criar uma homenagem.',
-                'EMAIL_NOT_VERIFIED',
-                403,
-            );
-        }
 
         if (!UuidValue::isValid($tributeTypeId) || !UuidValue::isValid($templateId)) {
             throw new TributeException('tribute_type_id e template_id são obrigatórios.', 'VALIDATION_ERROR', 400);

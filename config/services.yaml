@@ -70,19 +70,6 @@ services:
         arguments:
             $maxLoginAttempts: '%auth.max_login_attempts%'
             $lockoutMinutes: '%auth.lockout_minutes%'
-            $emailVerificationEnabled: '%auth.email_verification_enabled%'
-
-    App\Application\User\RegisterUserService:
-        arguments:
-            $emailVerificationEnabled: '%auth.email_verification_enabled%'
-
-    App\Application\Tribute\TributeService:
-        arguments:
-            $emailVerificationEnabled: '%auth.email_verification_enabled%'
-
-    App\Application\Album\AlbumService:
-        arguments:
-            $emailVerificationEnabled: '%auth.email_verification_enabled%'
 
     App\Infrastructure\Security\MayLoveTokenAuthenticator:
         arguments:
@@ -103,21 +90,7 @@ services:
             $enabled: '%mail.enabled%'
             $from: '%mail.from%'
 
-    App\Application\User\EmailVerificationService:
-        arguments:
-            $frontendUrl: '%mail.frontend_url%'
-            $verificationHours: '%auth.email_verification_hours%'
-            $emailVerificationEnabled: '%auth.email_verification_enabled%'
-
-    App\Application\User\VerificationResendRateLimitService:
-        arguments:
-            $maxPerHour: '%auth.email_resend_max_per_hour%'
-
     App\Application\Tribute\TributeCheckoutService:
-        arguments:
-            $billingEnabled: '%billing.enabled%'
-
-    App\Application\Tribute\TributePublishService:
         arguments:
             $billingEnabled: '%billing.enabled%'
 

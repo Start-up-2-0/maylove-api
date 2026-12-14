@@ -14,8 +14,6 @@ final class RegisterUserService
     public function __construct(
         private readonly UserRepository $userRepository,
         private readonly UserPasswordHasherInterface $passwordHasher,
-        private readonly EmailVerificationService $emailVerificationService,
-        private readonly bool $emailVerificationEnabled,
     ) {
     }
 
@@ -30,23 +28,11 @@ final class RegisterUserService
         $user = new User();
         $user->setName($name);
         $user->setEmail($normalizedEmail);
-        if ($this->emailVerificationEnabled) {
-            $user->setStatus(UserStatus::PendingVerification);
-        } else {
-            $user->markEmailVerified();
-        }
+        $user->setStatus(UserStatus::Active);
 
         $user->setPasswordHash($this->passwordHasher->hashPassword($user, $password));
 
         $this->userRepository->save($user);
-
-        if ($this->emailVerificationEnabled) {
-            try {
-                $this->emailVerificationService->sendVerificationEmail($user);
-            } catch (\Throwable) {
-                // Cadastro não deve falhar se o envio assíncrono/e-mail estiver indisponível.
-            }
-        }
 
         return $user;
     }

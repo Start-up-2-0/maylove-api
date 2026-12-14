@@ -44,7 +44,6 @@ MAIL_ENABLED=true
 MAIL_FROM="MayLov <noreply@maylove.com.br>"
 MAILER_DSN=resend+api://re_sua_api_key@default
 APP_URL=http://localhost:5173
-AUTH_EMAIL_VERIFICATION_HOURS=24
 ```
 
 Em **dev**, `MAIL_ENABLED=false` e `MAILER_DSN=null://null` desabilitam envio real.  
