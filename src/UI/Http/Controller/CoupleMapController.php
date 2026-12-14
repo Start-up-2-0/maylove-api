@@ -5,6 +5,7 @@ use App\Infrastructure\Persistence\Entity\CoupleMap;
 use App\Infrastructure\Persistence\Repository\CoupleMapRepository;
 use App\Application\Map\CoupleMapCheckoutService;
 use App\Application\Map\CoupleMapGeocodingService;
+use App\Application\Map\CoupleMapMediaService;
 use App\Infrastructure\Security\MayLoveUser;
 use App\UI\Http\ApiResponse;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
