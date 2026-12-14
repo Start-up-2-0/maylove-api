@@ -12,6 +12,7 @@ final class TributeThemeCatalog
 {
     private const STANDARD = [
         'declaracao-amor' => ['carta-secreta', 'nossa-historia', 'jardim-do-amor', 'memorias-cinematograficas', 'caixa-de-surpresas', 'amor-minimalista'],
+        'buque-digital' => ['buque-de-carinho'],
         'pedido-namoro' => ['convite-a-dois'],
         'pedido-casamento' => ['o-grande-sim'],
         'aniversario-namoro' => ['tempo-juntos'],
