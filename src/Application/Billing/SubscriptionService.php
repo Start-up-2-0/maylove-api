@@ -98,8 +98,8 @@ final class SubscriptionService
         $checkout = $this->abacatePayClient->createSubscriptionCheckout(
             $providerProductId,
             $externalReference,
-            rtrim($this->frontendUrl, '/').'/dashboard/billing?status=pending',
-            rtrim($this->frontendUrl, '/').'/dashboard/billing?status=success',
+            rtrim($this->frontendUrl, '/').'/app/dashboard/billing?status=pending',
+            rtrim($this->frontendUrl, '/').'/app/dashboard/billing?status=success',
             [
                 'subscription_id' => (string) $subscription->getId(),
                 'billing_mode' => $mode->value,

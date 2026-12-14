@@ -43,7 +43,7 @@ Port do Glow Up Connect (`ProvedorMensagemEmail` + fila assíncrona):
 MAIL_ENABLED=true
 MAIL_FROM="MayLov <noreply@maylove.com.br>"
 MAILER_DSN=resend+api://re_sua_api_key@default
-APP_URL=http://localhost:5173
+APP_URL=http://localhost:5174
 ```
 
 Em **dev**, `MAIL_ENABLED=false` e `MAILER_DSN=null://null` desabilitam envio real.  

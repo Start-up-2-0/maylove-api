@@ -21,7 +21,7 @@ final class TributePublishedDispatcher
     public function dispatch(Tribute $tribute, User $user): void
     {
         $tributeId = (string) $tribute->getId();
-        $publicUrl = rtrim($this->appUrl, '/').'/h/'.$tribute->getSlug();
+        $publicUrl = rtrim($this->appUrl, '/').'/app/h/'.$tribute->getSlug();
         $title = $tribute->getTitle() ?? $tribute->getHonoreeName() ?? 'Sua homenagem';
 
         $this->messageBus->dispatch(new GenerateOgImageMessage($tributeId));
