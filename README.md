@@ -35,6 +35,14 @@ php -S 0.0.0.0:8080 -t public public/index.php
 Health: `GET /api/v1/health`
 Auth: `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET /api/v1/auth/me`
 
+## Link de compartilhamento
+
+`GET /h/{slug}` é a entrada pública para compartilhar uma homenagem. A resposta
+contém título, descrição e imagem Open Graph e encaminha o navegador para
+`APP_URL/app/h/{slug}`, onde o app V2 renderiza a experiência. Homenagens com
+senha usam metadados genéricos. A origem da API precisa ser acessível pela pessoa
+que recebe o link; o frontend pode defini-la com `VITE_PUBLIC_SHARE_BASE_URL`.
+
 ## E-mail (Resend)
 
 Port do Glow Up Connect (`ProvedorMensagemEmail` + fila assíncrona):

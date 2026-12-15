@@ -47,6 +47,11 @@ final class CompositionValidator
         'minimalist',
         'playful',
         'cinematic',
+        'christmas-evergreen',
+        'christmas-candlelight',
+        'christmas-classic',
+        'christmas-winter',
+        'christmas-hearth',
     ];
 
     public const ALLOWED_ANIMATION_PRESETS = [

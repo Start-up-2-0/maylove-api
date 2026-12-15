@@ -10,16 +10,15 @@ final class PublicTributeHtmlRenderer
 {
     public function render(Tribute $tribute, string $canonicalUrl, string $frontendUrl, ?string $ogImageUrl): string
     {
-        $title = $this->escape($tribute->getTitle() ?: $tribute->getHonoreeName() ?: 'MayLov');
-        $description = $this->escape($this->buildDescription($tribute));
+        $protected = $tribute->hasAccessPassword();
+        $title = $this->escape($protected ? 'Uma homenagem especial' : ($tribute->getTitle() ?: $tribute->getHonoreeName() ?: 'MayLov'));
+        $description = $this->escape($protected ? 'Uma homenagem protegida feita com MayLov.' : $this->buildDescription($tribute));
         $canonical = $this->escape($canonicalUrl);
-        $ogImage = $ogImageUrl !== null && $ogImageUrl !== '' ? $this->escape($ogImageUrl) : '';
-        $frontend = $this->escape(rtrim($frontendUrl, '/'));
-        $slug = $this->escape($tribute->getSlug());
-
-        $ogImageTags = $ogImage !== ''
-            ? "<meta property=\"og:image\" content=\"{$ogImage}\">\n    <meta name=\"twitter:image\" content=\"{$ogImage}\">"
-            : '';
+        $viewUrl = rtrim($frontendUrl, '/').'/app/h/'.rawurlencode($tribute->getSlug());
+        $viewHref = $this->escape($viewUrl);
+        $viewScript = json_encode($viewUrl, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+        $ogImage = $this->escape($protected || $ogImageUrl === null || $ogImageUrl === ''
+            ? rtrim($frontendUrl, '/').'/favicon.png' : $ogImageUrl);
 
         return <<<HTML
 <!DOCTYPE html>
@@ -27,6 +26,7 @@ final class PublicTributeHtmlRenderer
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
     <title>{$title} | MayLov</title>
     <meta name="description" content="{$description}">
     <link rel="canonical" href="{$canonical}">
@@ -34,15 +34,15 @@ final class PublicTributeHtmlRenderer
     <meta property="og:title" content="{$title}">
     <meta property="og:description" content="{$description}">
     <meta property="og:url" content="{$canonical}">
-    {$ogImageTags}
+    <meta property="og:image" content="{$ogImage}">
+    <meta name="twitter:image" content="{$ogImage}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{$title}">
     <meta name="twitter:description" content="{$description}">
 </head>
 <body>
-    <div id="app" data-slug="{$slug}">Carregando homenagem...</div>
-    <script type="module" src="{$frontend}/@vite/client"></script>
-    <script type="module" src="{$frontend}/src/main.ts"></script>
+    <main><p>Preparando sua homenagem…</p><p><a href="{$viewHref}">Abrir homenagem</a></p></main>
+    <script>window.location.replace({$viewScript});</script>
 </body>
 </html>
 HTML;

@@ -11,11 +11,11 @@ use App\Infrastructure\Persistence\Entity\Tribute;
 final class TributeThemeCatalog
 {
     private const STANDARD = [
-        'declaracao-amor' => ['carta-secreta', 'nossa-historia', 'jardim-do-amor', 'memorias-cinematograficas', 'caixa-de-surpresas', 'amor-minimalista'],
+        'declaracao-amor' => ['carta-secreta', 'nossa-historia', 'mapa-do-nosso-amor', 'jardim-do-amor', 'memorias-cinematograficas', 'caixa-de-surpresas', 'amor-minimalista', 'album-de-memorias', 'jornal-do-nosso-amor', 'nossa-playlist'],
         'buque-digital' => ['buque-de-carinho'],
         'pedido-namoro' => ['convite-a-dois'],
         'pedido-casamento' => ['o-grande-sim'],
-        'aniversario-namoro' => ['tempo-juntos'],
+        'aniversario-namoro' => ['tempo-juntos', 'contador-do-nosso-amor'],
         'surpresa-romantica' => ['presente-em-capitulos', 'carta-surpresa'],
         'carta' => ['carta-pessoal'],
         'aniversario-casamento' => ['bodas-a-dois'],
@@ -23,7 +23,7 @@ final class TributeThemeCatalog
         'pedido-desculpas' => ['espaco-para-conversar'],
         'aniversario' => ['dia-de-festa'],
         'casamento' => ['album-dos-noivos'],
-        'datas-especiais' => ['cartao-da-ocasiao'],
+        'datas-especiais' => ['cartao-da-ocasiao', 'carta-de-natal', 'presente-de-natal', 'meias-magicas-de-natal'],
         'familia' => ['album-de-familia'],
         'amizade' => ['por-onde-andamos'],
         'conquistas' => ['chegada-ao-topo'],
