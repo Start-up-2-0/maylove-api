@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Infrastructure\Public;
 
 use App\Infrastructure\Persistence\Entity\Tribute;
+use App\Application\Public\SeasonalRelease;
 
 final class PublicTributeHtmlRenderer
 {
     public function render(Tribute $tribute, string $canonicalUrl, string $frontendUrl, ?string $ogImageUrl): string
     {
-        $protected = $tribute->hasAccessPassword();
+        $protected = $tribute->hasAccessPassword() || SeasonalRelease::lockInfo($tribute) !== null;
         $title = $this->escape($protected ? 'Uma homenagem especial' : ($tribute->getTitle() ?: $tribute->getHonoreeName() ?: 'MayLov'));
         $description = $this->escape($protected ? 'Uma homenagem protegida feita com MayLov.' : $this->buildDescription($tribute));
         $canonical = $this->escape($canonicalUrl);

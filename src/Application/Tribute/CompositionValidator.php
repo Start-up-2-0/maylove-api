@@ -119,6 +119,70 @@ final class CompositionValidator
             ? $this->sanitizeScalarMap($composition['formValues'])
             : [];
 
+        $seasonalLimits = [
+            'meias-de-natal-presente-surpresa' => [1, 4], 'globo-de-neve' => [1, 5],
+            'arvore-dos-desejos' => [3, 8], 'nossa-retrospectiva' => [1, 12], 'capsula-do-tempo' => [1, 8],
+        ];
+        $seasonalIds = ['meias-de-natal-presente-surpresa', 'cartinha-de-natal', 'globo-de-neve', 'arvore-dos-desejos',
+            'meia-noite-com-voce', 'um-brinde-a-nos', 'nossa-retrospectiva', 'capsula-do-tempo'];
+        $modelId = $composition['catalogThemeId'] ?? null;
+        if (in_array($modelId, $seasonalIds, true)) {
+            $settings = $formValues['seasonal'] ?? null;
+            if (!is_array($settings) || !isset($settings['items']) || !is_array($settings['items'])) {
+                throw new TributeException('Configure os conteúdos da experiência.', 'INVALID_COMPOSITION', 422);
+            }
+            $items = $settings['items'];
+            if (isset($seasonalLimits[$modelId])) {
+                [$min, $max] = $seasonalLimits[$modelId];
+                if (count($items) < $min || count($items) > $max) {
+                    throw new TributeException('Quantidade de surpresas inválida.', 'INVALID_COMPOSITION', 422);
+                }
+            }
+            $photoCount = 0;
+            foreach ($sanitizedElements as $element) if (($element['type'] ?? null) === 'album') {
+                $photoCount += is_array($element['content']['photos'] ?? null) ? count($element['content']['photos']) : 0;
+            }
+            if (in_array($modelId, ['globo-de-neve', 'nossa-retrospectiva'], true) && $photoCount === 0) {
+                throw new TributeException('Inclua ao menos uma fotografia neste tema.', 'INVALID_COMPOSITION', 422);
+            }
+            foreach ($items as $item) {
+                if (!is_array($item) || !is_string($item['title'] ?? null) || trim($item['title']) === ''
+                    || !is_string($item['message'] ?? null) || trim($item['message']) === '') {
+                    throw new TributeException('Preencha título e mensagem de cada surpresa.', 'INVALID_COMPOSITION', 422);
+                }
+                $kind = $item['kind'] ?? 'message';
+                $photoIndex = $item['photoIndex'] ?? -1;
+                if (!in_array($kind, ['letter', 'photo', 'message', 'album'], true) || !is_int($photoIndex)
+                    || $photoIndex < -1 || $photoIndex >= max(1, $photoCount)
+                    || ($kind === 'photo' && $photoIndex < 0) || ($kind === 'album' && $photoCount === 0)) {
+                    throw new TributeException('A fotografia de uma surpresa é inválida.', 'INVALID_COMPOSITION', 422);
+                }
+            }
+            if ($modelId === 'meia-noite-com-voce' && (!is_string($settings['year'] ?? null)
+                || !preg_match('/^\d{4}$/', $settings['year']) || (int) $settings['year'] < 2000 || (int) $settings['year'] > 2200)) {
+                throw new TributeException('Ano da virada inválido.', 'INVALID_COMPOSITION', 422);
+            }
+        }
+
+        if (in_array($composition['catalogThemeId'] ?? null, ['meia-noite-com-voce', 'capsula-do-tempo'], true)) {
+            $settings = $formValues['seasonal'] ?? null;
+            if (!is_array($settings) || !in_array($settings['mode'] ?? null, ['immediate', 'scheduled'], true)) {
+                throw new TributeException('Configuração da abertura inválida.', 'INVALID_COMPOSITION', 422);
+            }
+            if ($settings['mode'] === 'scheduled') {
+                $zone = $settings['timeZone'] ?? null;
+                $local = $settings['revealAt'] ?? null;
+                if (!is_string($zone) || !in_array($zone, ['America/Sao_Paulo', 'America/Manaus', 'America/Recife', 'America/New_York', 'Europe/Lisbon', 'UTC'], true)
+                    || !is_string($local) || !preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/', $local)) {
+                    throw new TributeException('Informe data, horário e fuso válidos para a abertura.', 'INVALID_RELEASE_DATE', 422);
+                }
+                $date = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $local, new \DateTimeZone($zone));
+                if (!$date || $date->format('Y-m-d\TH:i') !== $local) {
+                    throw new TributeException('Data de abertura inválida.', 'INVALID_RELEASE_DATE', 422);
+                }
+            }
+        }
+
         if (isset($composition['catalogThemeId'])
             && $composition['catalogThemeId'] !== ($formValues['experience_model'] ?? null)) {
             throw new TributeException('A identidade do tema está inconsistente.', 'INVALID_THEME', 422);

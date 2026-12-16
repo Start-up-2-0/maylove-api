@@ -23,7 +23,7 @@ final class TributeThemeCatalog
         'pedido-desculpas' => ['espaco-para-conversar'],
         'aniversario' => ['dia-de-festa'],
         'casamento' => ['album-dos-noivos'],
-        'datas-especiais' => ['cartao-da-ocasiao', 'carta-de-natal', 'presente-de-natal', 'meias-magicas-de-natal'],
+        'datas-especiais' => ['cartao-da-ocasiao', 'carta-de-natal', 'presente-de-natal', 'meias-magicas-de-natal', 'meias-de-natal-presente-surpresa', 'cartinha-de-natal', 'globo-de-neve', 'arvore-dos-desejos', 'meia-noite-com-voce', 'um-brinde-a-nos', 'nossa-retrospectiva', 'capsula-do-tempo'],
         'familia' => ['album-de-familia'],
         'amizade' => ['por-onde-andamos'],
         'conquistas' => ['chegada-ao-topo'],

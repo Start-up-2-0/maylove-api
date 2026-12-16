@@ -27,6 +27,10 @@ final class PublicTributeSerializer
      */
     public function serialize(Tribute $tribute): array
     {
+        $lock = SeasonalRelease::lockInfo($tribute);
+        if ($lock !== null) {
+            return ['slug' => $tribute->getSlug(), 'locked' => true, ...$lock];
+        }
         $media = $this->mediaRepository->findActiveByTribute($tribute);
         $serializedMedia = array_map(
             fn (TributeMedia $item) => $this->serializeMedia($item),
